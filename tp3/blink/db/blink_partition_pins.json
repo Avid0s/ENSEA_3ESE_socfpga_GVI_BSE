@@ -1,0 +1,49 @@
+{
+	"partitions" : [
+		{
+			"name" : "Top",
+			"pins" : [
+				{
+					"name" : "o_leds[0]",
+					"strict" : false
+				},
+				{
+					"name" : "o_leds[1]",
+					"strict" : false
+				},
+				{
+					"name" : "o_leds[2]",
+					"strict" : false
+				},
+				{
+					"name" : "o_leds[3]",
+					"strict" : false
+				},
+				{
+					"name" : "o_leds[4]",
+					"strict" : false
+				},
+				{
+					"name" : "o_leds[5]",
+					"strict" : false
+				},
+				{
+					"name" : "o_leds[6]",
+					"strict" : false
+				},
+				{
+					"name" : "o_leds[7]",
+					"strict" : false
+				},
+				{
+					"name" : "i_clk",
+					"strict" : false
+				},
+				{
+					"name" : "i_key[0]",
+					"strict" : false
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,1 @@
+savedcmd_le_module.ko := /home/avidos/ENSEA_3ESE_socfpga_GVI_BSE/emb/arm-gnu-toolchain-15.2.rel1-x86_64-arm-none-linux-gnueabihf/bin/arm-none-linux-gnueabihf-ld -r -EL -z noexecstack --no-warn-rwx-segments --build-id=sha1  -T /home/avidos/ENSEA_3ESE_socfpga_GVI_BSE/emb/linux-socfpga/scripts/module.lds -o le_module.ko le_module.o le_module.mod.o .module-common.o

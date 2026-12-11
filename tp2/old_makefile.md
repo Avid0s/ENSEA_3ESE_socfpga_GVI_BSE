@@ -8,10 +8,10 @@ REMOTE_PATH ?= ~/main
 
 .PHONY: all deploy clean
 
-all: $(TARGET)
-
 CFLAGS_MODULE=-fno-pic
 
+all: $(TARGET)
+	
 $(TARGET): main.c
 	$(CC) $(CFLAGS) -o $@ $< $(LDFLAGS)
 

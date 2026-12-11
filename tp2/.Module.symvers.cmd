@@ -1,0 +1,1 @@
+savedcmd_Module.symvers :=  /home/avidos/ENSEA_3ESE_socfpga_GVI_BSE/emb/linux-socfpga/scripts/mod/modpost -M          -o Module.symvers -n -T modules.order -i /home/avidos/ENSEA_3ESE_socfpga_GVI_BSE/emb/linux-socfpga/Module.symvers -e 

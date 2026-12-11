@@ -1,0 +1,1 @@
+savedcmd_le_module.o := /home/avidos/ENSEA_3ESE_socfpga_GVI_BSE/emb/arm-gnu-toolchain-15.2.rel1-x86_64-arm-none-linux-gnueabihf/bin/arm-none-linux-gnueabihf-ld -EL -z noexecstack --no-warn-rwx-segments   -r -o le_module.o @le_module.mod 
