@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<preferences>
+ <debug showDebugMenu="0" />
+ <systemtable filter="All Interfaces">
+  <columns>
+   <connections preferredWidth="287" />
+   <irq preferredWidth="63" />
+  </columns>
+ </systemtable>
+ <library
+   expandedCategories="Library/Interface Protocols/Transceiver PLL,Library,Library/University Program/Clock,Project,Library/Basic Functions/Clocks; PLLs and Resets,Library/Basic Functions,Library/Basic Functions/Clocks; PLLs and Resets/PLL,Library/University Program,Library/Interface Protocols" />
+ <window width="1280" height="1396" x="1280" y="0" />
+</preferences>

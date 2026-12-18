@@ -1,0 +1,7 @@
+{
+	"common_dir" : "/home/avidos/ENSEA_3ESE_socfpga_GVI_BSE/tp4/blink/",
+	"acds_version" : "Version 25.1std.0",
+	"platform" : "linux",
+	"os" : "EndeavourOS",
+	"qpf" : "blink.qpf"
+}

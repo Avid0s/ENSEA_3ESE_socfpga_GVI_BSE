@@ -1,0 +1,171 @@
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity hdmi_casse_brique is
+    port (
+        clk_74m25 : in  std_logic;
+        reset_n   : in  std_logic;
+        paddle_x  : in  unsigned(10 downto 0); -- 0 to 1279 (e.g., from rotary encoder or buttons)
+        hdmi_clk  : out std_logic;
+        hdmi_hs   : out std_logic;
+        hdmi_vs   : out std_logic;
+        hdmi_de   : out std_logic;
+        hdmi_d    : out std_logic_vector(23 downto 0) -- R[23:16], G[15:8], B[7:0]
+    );
+end entity hdmi_casse_brique;
+
+architecture rtl of hdmi_casse_brique is
+
+    -- 720p @ 60Hz timing constants (74.25 MHz pixel clock)
+    constant H_ACTIVE : integer := 1280;
+    constant H_FP     : integer := 110;
+    constant H_SYNC   : integer := 40;
+    constant H_BP     : integer := 220;
+    constant H_TOTAL  : integer := H_ACTIVE + H_FP + H_SYNC + H_BP; -- 1650
+
+    constant V_ACTIVE : integer := 720;
+    constant V_FP     : integer := 5;
+    constant V_SYNC   : integer := 5;
+    constant V_BP     : integer := 20;
+    constant V_TOTAL  : integer := V_ACTIVE + V_FP + V_SYNC + V_BP; -- 750
+
+    signal h_cnt : integer range 0 to H_TOTAL - 1 := 0;
+    signal v_cnt : integer range 0 to V_TOTAL - 1 := 0;
+
+    -- Game element dimensions
+    constant PADDLE_W : integer := 160;
+    constant PADDLE_H : integer := 20;
+    constant PADDLE_Y : integer := 660;
+    constant BALL_SZ  : integer := 16;
+
+    -- Simple autonomous ball state for immediate visual verification
+    signal ball_x  : integer range 0 to H_ACTIVE - 1 := 640;
+    signal ball_y  : integer range 0 to V_ACTIVE - 1 := 400;
+    signal ball_dx : integer := 5;
+    signal ball_dy : integer := -5;
+
+    signal pad_x_clamped : integer range 0 to H_ACTIVE - PADDLE_W := 560;
+
+begin
+
+    hdmi_clk <= clk_74m25;
+
+    -- Clamp paddle position within screen borders
+    process(paddle_x)
+        variable px : integer;
+    begin
+        px := to_integer(paddle_x);
+        if px < 20 then
+            pad_x_clamped <= 20;
+        elsif px > H_ACTIVE - 20 - PADDLE_W then
+            pad_x_clamped <= H_ACTIVE - 20 - PADDLE_W;
+        else
+            pad_x_clamped <= px;
+        end if;
+    end process;
+
+    -- Horizontal and vertical sync counters
+    process(clk_74m25, reset_n)
+    begin
+        if reset_n = '0' then
+            h_cnt <= 0;
+            v_cnt <= 0;
+        elsif rising_edge(clk_74m25) then
+            if h_cnt = H_TOTAL - 1 then
+                h_cnt <= 0;
+                if v_cnt = V_TOTAL - 1 then
+                    v_cnt <= 0;
+                else
+                    v_cnt <= v_cnt + 1;
+                end if;
+            else
+                h_cnt <= h_cnt + 1;
+            end if;
+        end if;
+    end process;
+
+    -- Sync & Data Enable generation
+    hdmi_hs <= '1' when (h_cnt >= H_ACTIVE + H_FP) and (h_cnt < H_ACTIVE + H_FP + H_SYNC) else '0';
+    hdmi_vs <= '1' when (v_cnt >= V_ACTIVE + V_FP) and (v_cnt < V_ACTIVE + V_FP + V_SYNC) else '0';
+    hdmi_de <= '1' when (h_cnt < H_ACTIVE) and (v_cnt < V_ACTIVE) else '0';
+
+    -- Update ball position once per frame (at start of V-Blank)
+    process(clk_74m25, reset_n)
+        variable next_x, next_y : integer;
+    begin
+        if reset_n = '0' then
+            ball_x  <= 640;
+            ball_y  <= 400;
+            ball_dx <= 5;
+            ball_dy <= -5;
+        elsif rising_edge(clk_74m25) then
+            if (h_cnt = 0) and (v_cnt = V_ACTIVE) then
+                next_x := ball_x + ball_dx;
+                next_y := ball_y + ball_dy;
+
+                -- Wall bounces
+                if next_x <= 20 then
+                    next_x  := 20;
+                    ball_dx <= -ball_dx;
+                elsif next_x >= H_ACTIVE - 20 - BALL_SZ then
+                    next_x  := H_ACTIVE - 20 - BALL_SZ;
+                    ball_dx <= -ball_dx;
+                end if;
+
+                if next_y <= 20 then
+                    next_y  := 20;
+                    ball_dy <= -ball_dy;
+                elsif next_y >= V_ACTIVE - BALL_SZ then
+                    -- Reset ball if missed
+                    next_x  := 640;
+                    next_y  := 400;
+                    ball_dy <= -5;
+                end if;
+
+                -- Paddle bounce
+                if (next_y + BALL_SZ >= PADDLE_Y) and (next_y <= PADDLE_Y + PADDLE_H) and
+                   (next_x + BALL_SZ >= pad_x_clamped) and (next_x <= pad_x_clamped + PADDLE_W) then
+                    next_y  := PADDLE_Y - BALL_SZ;
+                    ball_dy <= -5;
+                end if;
+
+                ball_x <= next_x;
+                ball_y <= next_y;
+            end if;
+        end if;
+    end process;
+
+    -- Pixel RGB Renderer
+    process(h_cnt, v_cnt, pad_x_clamped, ball_x, ball_y)
+    begin
+        if (h_cnt >= H_ACTIVE) or (v_cnt >= V_ACTIVE) then
+            hdmi_d <= x"000000";
+        -- Top, Left, Right grey borders (20px thick)
+        elsif (h_cnt < 20) or (h_cnt >= H_ACTIVE - 20) or (v_cnt < 20) then
+            hdmi_d <= x"B0B0B0";
+        -- 5 rows of colored bricks (y = 80 to 230, height 24px + 6px gap)
+        elsif (v_cnt >= 80) and (v_cnt < 230) and (((v_cnt - 80) mod 30) < 24) and
+              (h_cnt >= 60) and (h_cnt < 1220) and (((h_cnt - 60) mod 116) < 108) then
+            case (v_cnt - 80) / 30 is
+                when 0      => hdmi_d <= x"FF3B30"; -- Red
+                when 1      => hdmi_d <= x"FF9500"; -- Orange
+                when 2      => hdmi_d <= x"FFCC00"; -- Yellow
+                when 3      => hdmi_d <= x"34C759"; -- Green
+                when others => hdmi_d <= x"007AFF"; -- Blue
+            end case;
+        -- Paddle (Cyan)
+        elsif (v_cnt >= PADDLE_Y) and (v_cnt < PADDLE_Y + PADDLE_H) and
+              (h_cnt >= pad_x_clamped) and (h_cnt < pad_x_clamped + PADDLE_W) then
+            hdmi_d <= x"00E5FF";
+        -- Ball (White)
+        elsif (v_cnt >= ball_y) and (v_cnt < ball_y + BALL_SZ) and
+              (h_cnt >= ball_x) and (h_cnt < ball_x + BALL_SZ) then
+            hdmi_d <= x"FFFFFF";
+        -- Dark Navy Background
+        else
+            hdmi_d <= x"101426";
+        end if;
+    end process;
+
+end architecture rtl;
